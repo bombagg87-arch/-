@@ -1,0 +1,1211 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Лисёнок и Звезда — маленький мультик</title>
+<meta name="description" content="Короткий рисованный мультик: лисёнок Тимка находит упавшую звезду и помогает ей вернуться домой.">
+<style>
+  :root{
+    --ink:#f6ecdf;
+    --dim:rgba(246,236,223,.58);
+    --gold:#f3c978;
+    --serif:Georgia,"Iowan Old Style","Palatino Linotype","Times New Roman",serif;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:radial-gradient(120% 90% at 50% 30%,#141a30 0%,#080b16 55%,#04050a 100%);
+    color:var(--ink);font-family:var(--serif);overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{position:fixed;inset:0;display:grid;place-items:center}
+
+  /* ---------- сцена ---------- */
+  .stage{
+    position:relative;overflow:hidden;background:#04060e;
+    width:min(100vw,calc(100vh * 16 / 9));
+    aspect-ratio:16/9;max-height:100vh;
+    box-shadow:0 40px 120px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.04) inset;
+  }
+  .scene{position:absolute;inset:0;opacity:0;transition:opacity .85s ease;pointer-events:none}
+  .scene.on{opacity:1}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .cam{transform-origin:50% 58%}
+  .scene.on .cam{animation:driftA var(--dur,16s) ease-in-out both}
+  .scene.alt.on .cam{animation-name:driftB}
+  .stage.paused .scene .cam{animation-play-state:paused}
+  @keyframes driftA{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.085) translate3d(-1.1%,-1.4%,0)}}
+  @keyframes driftB{from{transform:scale(1.075) translate3d(1%,1%,0)}to{transform:scale(1.02) translate3d(0,0,0)}}
+
+  .grade{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(120% 80% at 50% 55%,rgba(255,220,150,0) 40%,rgba(4,6,14,.55) 100%)}
+  .vignette{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(70% 60% at 50% 50%,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%)}
+
+  /* ---------- титры главы ---------- */
+  .chapter-card{
+    position:absolute;left:0;right:0;bottom:13%;text-align:center;pointer-events:none;
+    opacity:0;transform:translateY(10px);transition:opacity .7s ease,transform .7s ease;
+  }
+  .chapter-card.show{opacity:1;transform:translateY(0)}
+  .chapter-card b{display:block;font-size:clamp(15px,2.1vmin,26px);letter-spacing:.34em;
+    text-transform:uppercase;color:var(--gold);font-weight:400}
+  .chapter-card span{display:block;margin-top:.5em;font-family:var(--sans);
+    font-size:clamp(9px,1.2vmin,13px);letter-spacing:.28em;color:var(--dim)}
+
+  /* ---------- субтитры ---------- */
+  .subs{
+    position:absolute;left:6%;right:6%;bottom:7.5%;text-align:center;pointer-events:none;
+    font-size:clamp(14px,2.5vmin,30px);line-height:1.34;
+    text-shadow:0 2px 14px rgba(0,0,0,.95),0 1px 3px rgba(0,0,0,.9);
+    transition:opacity .35s ease;
+  }
+  .subs span{display:inline-block;transition:opacity .3s ease}
+  .subs.hidden{opacity:0}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:absolute;left:0;right:0;bottom:0;padding:clamp(10px,2vmin,22px) clamp(12px,3vmin,32px);
+    display:flex;align-items:center;gap:clamp(8px,1.6vmin,18px);
+    background:linear-gradient(to top,rgba(3,4,10,.92),rgba(3,4,10,.45) 55%,transparent);
+    transition:opacity .4s ease,transform .4s ease;z-index:5;
+  }
+  .hud.hide{opacity:0;transform:translateY(14px);pointer-events:none}
+  .btn{
+    flex:0 0 auto;display:grid;place-items:center;width:clamp(30px,4.4vmin,44px);
+    aspect-ratio:1;border-radius:50%;border:1px solid rgba(246,236,223,.22);
+    background:rgba(255,255,255,.05);color:var(--ink);cursor:pointer;padding:0;
+    transition:background .18s ease,border-color .18s ease,transform .18s ease;
+  }
+  .btn:hover{background:rgba(243,201,120,.16);border-color:rgba(243,201,120,.5)}
+  .btn:active{transform:scale(.94)}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+  .btn svg{width:56%;height:56%;fill:currentColor}
+  .btn.off{opacity:.4}
+
+  .track{position:relative;flex:1 1 auto;height:clamp(16px,2.6vmin,24px);display:flex;
+    align-items:center;gap:2px;cursor:pointer;touch-action:none}
+  .seg{position:relative;height:4px;border-radius:2px;background:rgba(246,236,223,.18);
+    flex:1 1 0;overflow:hidden;transition:height .2s ease}
+  .seg .fill{position:absolute;inset:0;width:0%;background:linear-gradient(90deg,#8fb4ff,var(--gold));
+    border-radius:2px}
+  .track:hover .seg{height:7px}
+  .track:focus-visible{outline:2px solid var(--gold);outline-offset:4px;border-radius:6px}
+
+  .time{flex:0 0 auto;font-family:var(--sans);font-size:clamp(9px,1.35vmin,13px);
+    letter-spacing:.08em;color:var(--dim);font-variant-numeric:tabular-nums;min-width:5.4em;text-align:right}
+
+  /* ---------- заставка ---------- */
+  .gate{
+    position:absolute;inset:0;z-index:20;display:grid;place-items:center;text-align:center;
+    background:radial-gradient(90% 80% at 50% 40%,#161d38 0%,#070a14 60%,#03050b 100%);
+    transition:opacity .8s ease,visibility .8s;
+    padding:4vmin;
+  }
+  .gate.gone{opacity:0;visibility:hidden}
+  .gate-kicker{font-family:var(--sans);font-size:clamp(9px,1.3vmin,13px);letter-spacing:.42em;
+    text-transform:uppercase;color:var(--dim);margin:0 0 1.6em}
+  .gate h1{
+    margin:0;font-weight:400;line-height:1.06;font-size:clamp(30px,7.4vmin,84px);
+    letter-spacing:.01em;
+    background:linear-gradient(180deg,#fff8eb 20%,#f3c978 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .gate .sub{margin:1.1em 0 0;color:var(--dim);font-size:clamp(12px,1.7vmin,18px);font-style:italic}
+  .start{
+    margin-top:2.2em;display:inline-flex;align-items:center;gap:.7em;
+    font-family:var(--sans);font-size:clamp(12px,1.6vmin,17px);letter-spacing:.16em;text-transform:uppercase;
+    color:#12172a;background:linear-gradient(180deg,#ffe7ab,#f0bd63);
+    border:0;border-radius:999px;padding:1.05em 2.4em;cursor:pointer;font-weight:600;
+    box-shadow:0 14px 40px rgba(243,201,120,.22);transition:transform .2s ease,box-shadow .2s ease;
+  }
+  .start:hover{transform:translateY(-2px);box-shadow:0 20px 50px rgba(243,201,120,.34)}
+  .start:focus-visible{outline:2px solid #fff;outline-offset:4px}
+  .gate-note{margin:1.6em 0 0;font-family:var(--sans);font-size:clamp(9px,1.2vmin,12px);
+    letter-spacing:.2em;text-transform:uppercase;color:rgba(246,236,223,.32)}
+
+  /* ---------- финальная карточка ---------- */
+  .endcard{
+    position:absolute;inset:0;z-index:15;display:grid;place-items:center;text-align:center;
+    background:radial-gradient(80% 70% at 50% 45%,rgba(10,14,30,.82),rgba(3,4,10,.96));
+    opacity:0;visibility:hidden;transition:opacity 1.1s ease,visibility 1.1s;padding:4vmin;
+  }
+  .endcard.show{opacity:1;visibility:visible}
+  .endcard h2{margin:0;font-weight:400;font-size:clamp(24px,5.4vmin,58px);letter-spacing:.06em}
+  .endcard p{margin:1.1em 0 0;color:var(--dim);font-style:italic;font-size:clamp(12px,1.7vmin,19px)}
+  .endcard .start{margin-top:2em}
+
+  /* ---------- анимации сцены (стартуют вместе с классом .on) ---------- */
+  @keyframes tw{0%,100%{opacity:.18}50%{opacity:1}}
+  .tw{animation:tw var(--t,3.6s) ease-in-out infinite}
+
+  /* Важно: анимации ниже двигают только внешнюю обёртку, у которой нет своего
+     transform-атрибута. Иначе CSS-трансформ затирает SVG-позиционирование. */
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+  .breathe{animation:breathe 4.6s ease-in-out infinite}
+
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  .bob{animation:bob 2.4s ease-in-out infinite}
+
+  @keyframes flyA{
+    0%{transform:translate(0,0);opacity:0}
+    12%{opacity:.95}
+    35%{transform:translate(38px,-46px)}
+    60%{transform:translate(-14px,-88px);opacity:.9}
+    85%{transform:translate(-44px,-30px)}
+    100%{transform:translate(0,0);opacity:0}
+  }
+  .scene.on .fl{animation:flyA var(--t,9s) ease-in-out infinite}
+
+  @keyframes shoot{
+    0%{transform:translate(0,0) scale(.5);opacity:0}
+    8%{opacity:1}
+    100%{transform:translate(-620px,340px) scale(.55);opacity:0}
+  }
+  .scene.on .shoot{animation:shoot 4.6s 1.4s cubic-bezier(.42,0,.72,1) both}
+
+  @keyframes shootTrail{0%{opacity:0}10%{opacity:.85}100%{opacity:0}}
+  .scene.on .shootTrail{animation:shootTrail 4.6s 1.4s ease-out both}
+
+  @keyframes riseUp{
+    0%{transform:translateY(0) scale(1)}
+    100%{transform:translateY(-300px) scale(.45)}
+  }
+  .scene.on .risestar{animation:riseUp 6.4s 1.9s cubic-bezier(.42,0,.35,1) both}
+
+  @keyframes lineDraw{from{stroke-dashoffset:var(--len,220)}to{stroke-dashoffset:0}}
+  .scene.on .cline{animation:lineDraw 1.6s var(--d,0s) ease-out both}
+  .cline{stroke-dasharray:var(--len,220)}
+
+  @keyframes popIn{0%{opacity:0;transform:translateY(14px)}55%{opacity:1}100%{opacity:1;transform:translateY(0)}}
+  .scene.on .pop{animation:popIn 1.2s var(--d,0s) ease-out both}
+  .pop{opacity:0}
+
+  @keyframes glowPulse{0%,100%{opacity:.55}50%{opacity:1}}
+  .glowPulse{animation:glowPulse 3.2s ease-in-out infinite}
+
+  @keyframes scrollX{from{transform:translateX(0)}to{transform:translateX(-1600px)}}
+  .scene.on .scroll{animation:scrollX var(--sp,30s) linear infinite}
+  @keyframes rockBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .scene.on .rockin{animation:rockBob 2.2s ease-in-out infinite}
+
+  @media (prefers-reduced-motion:reduce){
+    .scene.on .cam,.scene.on .fl,.scene.on .shoot,.scene.on .risestar,.scene.on .scroll,
+    .breathe,.bob,.tw,.rockin,.glowPulse,.scene.on .pop{animation:none!important}
+    .pop{opacity:1}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="stage" id="stage" aria-label="Мультик «Лисёнок и Звезда»">
+    <div class="grade"></div>
+    <div class="vignette"></div>
+
+    <div class="chapter-card" id="chapterCard" aria-hidden="true"><b id="chapterName"></b><span id="chapterNum"></span></div>
+    <div class="subs" id="subs" aria-live="polite"></div>
+
+    <div class="hud" id="hud">
+      <button class="btn" id="playBtn" aria-label="Пауза">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      </button>
+      <div class="track" id="track" role="slider" tabindex="0" aria-label="Главы" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      <div class="time" id="time">0:00 / 0:00</div>
+      <button class="btn" id="muteBtn" aria-label="Выключить звук" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="muteIcon" d="M4 9v6h4l5 4V5L8 9H4z"/></svg>
+      </button>
+      <button class="btn" id="subBtn" aria-label="Субтитры" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 12h4M6 15h7M13 12h5"/><path d="M6 12h4M6 15h7M13 12h5" stroke="currentColor" stroke-width="1.6" fill="none"/></svg>
+      </button>
+      <button class="btn" id="fsBtn" aria-label="Полный экран">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      </button>
+    </div>
+
+    <div class="gate" id="gate">
+      <div>
+        <p class="gate-kicker">маленькая история на ночь</p>
+        <h1>Лисёнок<br>и Звезда</h1>
+        <p class="sub">мультик · шесть глав · одна минута</p>
+        <button class="start" id="startBtn">▶&nbsp;&nbsp;Смотреть</button>
+        <p class="gate-note">со звуком · наушники приветствуются</p>
+      </div>
+    </div>
+
+    <div class="endcard" id="endCard">
+      <div>
+        <h2>Доброй ночи</h2>
+        <p>и пусть у тебя тоже будет своя звезда</p>
+        <button class="start" id="replayBtn">↺&nbsp;&nbsp;Смотреть снова</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="narration" preload="auto"></audio>
+
+<script>
+(function () {
+  'use strict';
+
+  var W = 1600, H = 900;
+
+  /* ============================================================ утилиты */
+  function rng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function n1(v) { return Math.round(v * 10) / 10; }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  /* ============================================================ фигуры */
+  function starField(r, count, y0, y1, tint) {
+    var s = '';
+    for (var i = 0; i < count; i++) {
+      var x = n1(r() * W), y = n1(y0 + r() * (y1 - y0));
+      var rad = (0.6 + r() * 1.6).toFixed(2);
+      var dur = (2.2 + r() * 3.8).toFixed(2), del = (-r() * 7).toFixed(2);
+      s += '<circle class="tw" cx="' + x + '" cy="' + y + '" r="' + rad + '" fill="' +
+        (tint || '#ffffff') + '" style="--t:' + dur + 's;animation-delay:' + del + 's"/>';
+    }
+    return s;
+  }
+
+  function moon(x, y, r) {
+    return '<g>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 4.8) + '" fill="url(#moonGlow)"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#fdf6dc"/>' +
+      '<circle cx="' + (x - r * 0.32) + '" cy="' + (y - r * 0.24) + '" r="' + (r * 0.17) + '" fill="#e9e0bf" opacity=".75"/>' +
+      '<circle cx="' + (x + r * 0.3) + '" cy="' + (y + r * 0.18) + '" r="' + (r * 0.11) + '" fill="#e9e0bf" opacity=".6"/>' +
+      '<circle cx="' + (x + r * 0.04) + '" cy="' + (y - r * 0.42) + '" r="' + (r * 0.08) + '" fill="#e9e0bf" opacity=".5"/>' +
+      '</g>';
+  }
+
+  function fir(x, baseY, h, fill, sway) {
+    var w = h * 0.46;
+    var g = '<g' + (sway ? ' class="sway"' : '') + '>' +
+      '<rect x="' + (x - h * 0.018) + '" y="' + (baseY - h * 0.15) + '" width="' + (h * 0.036) + '" height="' + (h * 0.17) + '" fill="' + fill + '"/>' +
+      '<path d="M' + x + ' ' + (baseY - h) +
+      ' L' + (x + w * 0.52) + ' ' + (baseY - h * 0.37) +
+      ' L' + (x + w * 0.28) + ' ' + (baseY - h * 0.37) +
+      ' L' + (x + w * 0.76) + ' ' + (baseY - h * 0.05) +
+      ' L' + (x - w * 0.76) + ' ' + (baseY - h * 0.05) +
+      ' L' + (x - w * 0.28) + ' ' + (baseY - h * 0.37) +
+      ' L' + (x - w * 0.52) + ' ' + (baseY - h * 0.37) + ' Z" fill="' + fill + '"/>' +
+      '</g>';
+    return g;
+  }
+
+  function firRow(r, count, x0, x1, baseY, hMin, hMax, fill, jitterY) {
+    var s = '';
+    for (var i = 0; i < count; i++) {
+      var x = n1(x0 + (x1 - x0) * ((i + 0.2 + r() * 0.6) / count));
+      var h = n1(hMin + r() * (hMax - hMin));
+      var y = n1(baseY + (r() - 0.5) * (jitterY || 0));
+      s += fir(x, y, h, fill);
+    }
+    return s;
+  }
+
+  function grass(r, baseY, count, fill, hMax, x0, x1) {
+    var s = '';
+    var left = (x0 === undefined) ? 0 : x0, right = (x1 === undefined) ? W : x1;
+    for (var i = 0; i < count; i++) {
+      var x = n1(left + r() * (right - left)), h = n1(10 + r() * (hMax || 34));
+      var lean = n1((r() - 0.5) * 22);
+      s += '<path d="M' + x + ' ' + baseY + ' q' + n1(lean / 2) + ' ' + (-h * 0.6) + ' ' + lean + ' ' + (-h) +
+        '" stroke="' + fill + '" stroke-width="' + (1.4 + r() * 2).toFixed(1) + '" fill="none" stroke-linecap="round"/>';
+    }
+    return s;
+  }
+
+  function fireflies(r, count, y0, y1) {
+    var s = '';
+    for (var i = 0; i < count; i++) {
+      var x = n1(60 + r() * (W - 120)), y = n1(y0 + r() * (y1 - y0));
+      var t = (7 + r() * 7).toFixed(2), d = (-r() * 9).toFixed(2), sc = (0.7 + r() * 0.9).toFixed(2);
+      s += '<g class="fl" style="--t:' + t + 's;animation-delay:' + d + 's">' +
+        '<circle cx="' + x + '" cy="' + y + '" r="' + (16 * sc) + '" fill="url(#fireGlow)"/>' +
+        '<circle cx="' + x + '" cy="' + y + '" r="' + (2.6 * sc) + '" fill="#e6ffd0"/></g>';
+    }
+    return s;
+  }
+
+  function starObj(x, y, r, cls) {
+    var p = 'M0 ' + (-r * 1.7) + ' L' + (r * 0.38) + ' ' + (-r * 0.42) + ' L' + (r * 1.7) + ' 0 L' +
+      (r * 0.38) + ' ' + (r * 0.42) + ' L0 ' + (r * 1.7) + ' L' + (-r * 0.38) + ' ' + (r * 0.42) +
+      ' L' + (-r * 1.7) + ' 0 L' + (-r * 0.38) + ' ' + (-r * 0.42) + ' Z';
+    return '<g' + (cls ? ' class="' + cls + '"' : '') + '>' +
+      '<g transform="translate(' + x + ' ' + y + ')">' +
+      '<circle r="' + (r * 3.2) + '" fill="url(#starGlow)" class="glowPulse"/>' +
+      '<path d="' + p + '" fill="#fff3cc"/>' +
+      '<circle r="' + (r * 0.4) + '" fill="#ffffff"/></g></g>';
+  }
+
+  /* ============================================================ лисёнок
+     Каждая поза — отдельная сборка: так проще держать пропорции.
+     Начало координат — точка опоры на земле, морда смотрит вправо.       */
+  var FOX = { O: '#e8823f', OD: '#c4642a', CR: '#fbe7cf', INK: '#241f27', PK: '#f2a7a0' };
+
+  function foxWrap(x, y, s, flip, inner, cls) {
+    // внешняя обёртка — для CSS-анимаций (у неё нет своего transform-атрибута),
+    // внутренняя — для позиционирования и отражения
+    return '<g' + (cls ? ' class="' + cls + '"' : '') + '>' +
+      '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -s : s) + ' ' + s + ')">' +
+      inner + '</g></g>';
+  }
+
+  /* Ножка на SMIL: поворот вокруг своего бедра — CSS-rotate в SVG так не умеет. */
+  function smilLeg(hx, hy, w, h, fill, phase) {
+    var a = phase ? 15 : -14, b = phase ? -14 : 15;
+    return '<g><animateTransform attributeName="transform" type="rotate" values="' +
+      a + ' ' + hx + ' ' + hy + ';' + b + ' ' + hx + ' ' + hy + ';' + a + ' ' + hx + ' ' + hy +
+      '" dur="0.78s" repeatCount="indefinite"/>' +
+      '<rect x="' + (hx - w / 2) + '" y="' + hy + '" width="' + w + '" height="' + h +
+      '" rx="' + (w / 2) + '" fill="' + fill + '"/></g>';
+  }
+
+  /* Хвост: качание вокруг основания, координаты — локальные. */
+  function smilTail(pivotX, pivotY, dur, inner) {
+    return '<g><animateTransform attributeName="transform" type="rotate" values="' +
+      '-5 ' + pivotX + ' ' + pivotY + ';7 ' + pivotX + ' ' + pivotY + ';-5 ' + pivotX + ' ' + pivotY +
+      '" dur="' + dur + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1"' +
+      ' keySplines="0.45 0 0.55 1;0.45 0 0.55 1"/>' + inner + '</g>';
+  }
+
+
+  function ears(hx, hy) {
+    return '<g>' +
+      '<path d="M' + (hx - 20) + ' ' + hy + ' L' + (hx - 26) + ' ' + (hy - 34) + ' L' + (hx - 2) + ' ' + (hy - 18) + ' Z" fill="' + FOX.O + '"/>' +
+      '<path d="M' + (hx - 19) + ' ' + (hy - 4) + ' L' + (hx - 23) + ' ' + (hy - 25) + ' L' + (hx - 9) + ' ' + (hy - 16) + ' Z" fill="' + FOX.PK + '" opacity=".8"/>' +
+      '<path d="M' + (hx + 12) + ' ' + (hy - 4) + ' L' + (hx + 18) + ' ' + (hy - 36) + ' L' + (hx + 32) + ' ' + (hy - 12) + ' Z" fill="' + FOX.O + '"/>' +
+      '<path d="M' + (hx + 15) + ' ' + (hy - 8) + ' L' + (hx + 18) + ' ' + (hy - 27) + ' L' + (hx + 26) + ' ' + (hy - 12) + ' Z" fill="' + FOX.PK + '" opacity=".8"/>' +
+      '</g>';
+  }
+
+  function foxHead(hx, hy, r) {
+    return '<g>' + ears(hx, hy) +
+      '<circle cx="' + hx + '" cy="' + hy + '" r="' + r + '" fill="' + FOX.O + '"/>' +
+      '<path d="M' + (hx + r * 0.25) + ' ' + (hy - r * 0.28) + ' L' + (hx + r * 1.55) + ' ' + (hy + r * 0.12) +
+      ' L' + (hx + r * 0.3) + ' ' + (hy + r * 0.52) + ' Z" fill="' + FOX.CR + '"/>' +
+      '<circle cx="' + (hx + r * 1.5) + '" cy="' + (hy + r * 0.12) + '" r="' + (r * 0.19) + '" fill="' + FOX.INK + '"/>' +
+      '<circle cx="' + (hx + r * 0.44) + '" cy="' + (hy - r * 0.3) + '" r="' + (r * 0.17) + '" fill="' + FOX.INK + '"/>' +
+      '<circle cx="' + (hx + r * 0.5) + '" cy="' + (hy - r * 0.36) + '" r="' + (r * 0.06) + '" fill="#fff"/>' +
+      '</g>';
+  }
+
+  function foxSleep(x, y, s, flip) {
+    var inner =
+      /* хвост: уходит за спину и виден слева */
+      '<path d="M-46 -54 C-92 -58 -106 -22 -78 2 C-64 13 -46 12 -34 6" stroke="' + FOX.O +
+        '" stroke-width="28" fill="none" stroke-linecap="round"/>' +
+      '<path d="M-80 0 C-92 7 -89 16 -78 18" stroke="' + FOX.CR + '" stroke-width="24" fill="none" stroke-linecap="round"/>' +
+      /* тело */
+      '<ellipse cx="-6" cy="-36" rx="64" ry="34" fill="' + FOX.O + '"/>' +
+      /* шов под головой, чтобы морда читалась отдельно от тела */
+      '<path d="M20 -68 A 32 32 0 0 0 20 -12" stroke="' + FOX.OD + '" stroke-width="4" opacity=".28" fill="none" stroke-linecap="round"/>' +
+      '<circle cx="46" cy="-44" r="30" fill="' + FOX.O + '"/>' +
+      /* уши */
+      '<path d="M26 -66 L16 -100 L44 -78 Z" fill="' + FOX.O + '"/>' +
+      '<path d="M29 -70 L23 -92 L40 -79 Z" fill="' + FOX.PK + '" opacity=".8"/>' +
+      '<path d="M56 -70 L63 -102 L76 -72 Z" fill="' + FOX.O + '"/>' +
+      '<path d="M59 -74 L63 -93 L71 -75 Z" fill="' + FOX.PK + '" opacity=".8"/>' +
+      /* морда, нос, закрытый глаз, румянец */
+      '<path d="M64 -52 L90 -43 L64 -33 Z" fill="' + FOX.CR + '"/>' +
+      '<circle cx="89" cy="-43" r="4.2" fill="' + FOX.INK + '"/>' +
+      '<path d="M51 -52 q 9 6 18 0" stroke="' + FOX.INK + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="42" cy="-33" rx="10" ry="6" fill="' + FOX.PK + '" opacity=".35"/>';
+    return foxWrap(x, y, s, flip, inner, 'breathe');
+  }
+
+  function foxSit(x, y, s, flip, look) {
+    var inner =
+      smilTail(-24, -54, 2.9,
+        '<path d="M-24 -54 C-74 -48 -88 -8 -42 4" stroke="' + FOX.O + '" stroke-width="27" fill="none" stroke-linecap="round"/>' +
+        '<path d="M-64 -26 C-80 -10 -62 2 -42 3" stroke="' + FOX.CR + '" stroke-width="24" fill="none" stroke-linecap="round"/>') +
+      '<ellipse cx="0" cy="-54" rx="38" ry="45" fill="' + FOX.O + '"/>' +
+      '<ellipse cx="14" cy="-48" rx="19" ry="31" fill="' + FOX.CR + '"/>' +
+      '<rect x="2" y="-24" width="14" height="26" rx="7" fill="' + FOX.OD + '"/>' +
+      '<rect x="-19" y="-24" width="14" height="26" rx="7" fill="' + FOX.OD + '"/>' +
+      foxHead(12, -104, 27);
+    return foxWrap(x, y, s, flip, inner, look === 'up' ? 'bob' : '');
+  }
+
+  function foxStand(x, y, s, flip, armsUp) {
+    var arms = armsUp
+      ? '<rect x="9" y="-148" width="15" height="52" rx="7.5" fill="' + FOX.OD + '" transform="rotate(26 16 -102)"/>' +
+        '<rect x="-25" y="-148" width="15" height="52" rx="7.5" fill="' + FOX.O + '" transform="rotate(-26 -17 -102)"/>'
+      : '<rect x="8" y="-70" width="14" height="30" rx="7" fill="' + FOX.OD + '"/>' +
+        '<rect x="-20" y="-70" width="14" height="30" rx="7" fill="' + FOX.O + '"/>';
+    var inner =
+      '<path d="M-20 -58 C-66 -54 -74 -16 -40 2" stroke="' + FOX.O + '" stroke-width="24" fill="none" stroke-linecap="round"/>' +
+      '<ellipse cx="0" cy="-62" rx="34" ry="44" fill="' + FOX.O + '"/>' +
+      '<ellipse cx="10" cy="-56" rx="17" ry="30" fill="' + FOX.CR + '"/>' +
+      '<rect x="-14" y="-26" width="15" height="28" rx="7" fill="' + FOX.OD + '"/>' +
+      '<rect x="6" y="-26" width="15" height="28" rx="7" fill="' + FOX.OD + '"/>' +
+      arms + foxHead(10, -112, 26);
+    return foxWrap(x, y, s, flip, inner, armsUp ? 'bob' : '');
+  }
+
+  function foxWalk(x, y, s, flip) {
+    var inner =
+      smilTail(-34, -58, 3.2,
+        '<path d="M-34 -58 C-80 -70 -100 -34 -70 -8" stroke="' + FOX.O + '" stroke-width="24" fill="none" stroke-linecap="round"/>' +
+        '<path d="M-86 -26 C-92 -14 -84 -6 -72 -6" stroke="' + FOX.CR + '" stroke-width="21" fill="none" stroke-linecap="round"/>') +
+      smilLeg(-19, -34, 14, 36, FOX.OD, false) +
+      smilLeg(31, -34, 14, 36, FOX.OD, true) +
+      '<ellipse cx="0" cy="-50" rx="46" ry="29" fill="' + FOX.O + '"/>' +
+      '<ellipse cx="18" cy="-38" rx="24" ry="15" fill="' + FOX.CR + '"/>' +
+      smilLeg(-1, -32, 13, 34, FOX.O, true) +
+      smilLeg(14, -32, 13, 34, FOX.O, false) +
+      foxHead(42, -82, 24);
+    return foxWrap(x, y, s, flip, inner, '');
+  }
+
+  /* ============================================================ декорации */
+  function hillsFar() {
+    return '<path d="M0 640 C 220 560 380 690 640 640 C 900 590 1080 700 1340 650 C 1460 628 1540 648 1600 640 L1600 900 L0 900 Z" fill="#101b36"/>' +
+      '<path d="M0 720 C 260 660 460 760 700 726 C 980 686 1180 772 1420 730 C 1500 716 1560 726 1600 722 L1600 900 L0 900 Z" fill="#0b1530"/>';
+  }
+
+  function ground(y, fill, top) {
+    return '<path d="M0 ' + y + ' C 300 ' + (y - 18) + ' 700 ' + (y + 16) + ' 1000 ' + (y - 6) +
+      ' C 1250 ' + (y - 24) + ' 1450 ' + (y + 10) + ' 1600 ' + (y - 4) +
+      ' L1600 900 L0 900 Z" fill="' + (fill || '#070d1c') + '"/>' +
+      (top ? '<path d="M0 ' + y + ' C 300 ' + (y - 18) + ' 700 ' + (y + 16) + ' 1000 ' + (y - 6) +
+        ' C 1250 ' + (y - 24) + ' 1450 ' + (y + 10) + ' 1600 ' + (y - 4) +
+        '" stroke="' + top + '" stroke-width="3" fill="none" opacity=".55"/>' : '');
+  }
+
+  /* Передний план: тонкая тёмная полоса травы, чтобы кадр «дышал» глубиной */
+  function foreground(r) {
+    return '<path d="M0 878 C 240 864 460 890 700 876 C 960 862 1180 892 1400 874 C 1500 866 1560 876 1600 870 L1600 900 L0 900 Z" fill="#04070f"/>' +
+      grass(r, 888, 26, '#061020', 20);
+  }
+
+  /* ============================================================ сцены */
+  function scene0() {
+    var r = rng(2024);
+    return '<rect width="' + W + '" height="' + H + '" fill="url(#skyDeep)"/>' +
+      starField(r, 110, 0, 620) +
+      moon(1290, 170, 76) +
+      hillsFar() +
+      firRow(r, 9, -60, 900, 706, 150, 300, '#0d1830', 26) +
+      firRow(r, 7, 700, 1660, 742, 200, 400, '#0a1327', 20) +
+      ground(812, '#060c1a') +
+      grass(r, 830, 46, '#0f2340', 38) +
+      '<g>' +
+      fir(250, 806, 470, '#070d1d') +
+      fir(1470, 816, 520, '#070d1d') +
+      '</g>' +
+      foxSleep(470, 840, 2.4, false) +
+      fireflies(r, 16, 480, 820) +
+      foreground(r);
+  }
+
+  function scene1() {
+    var r = rng(77);
+    return '<rect width="' + W + '" height="' + H + '" fill="url(#skyDeep)"/>' +
+      starField(r, 95, 0, 560) +
+      moon(300, 150, 62) +
+      '<g class="shoot" style="transform-origin:0 0">' + starObj(1180, 190, 15) + '</g>' +
+      '<path class="shootTrail" d="M1180 190 L1310 92" stroke="url(#trailGrad)" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+      hillsFar() +
+      '<path d="M900 700 C 1050 640 1250 660 1420 706 L1600 900 L760 900 Z" fill="#0a1430"/>' +
+      firRow(r, 6, -40, 620, 712, 140, 280, '#0d1830', 18) +
+      ground(820, '#060c1a') +
+      grass(r, 838, 40, '#0f2340', 34) +
+      '<ellipse cx="1190" cy="762" rx="130" ry="30" fill="#f3c978" opacity=".12" class="glowPulse"/>' +
+      foxSit(520, 842, 2.2, false, 'up') +
+      fireflies(r, 12, 470, 810) +
+      foreground(r);
+  }
+
+  function scene2() {
+    var r = rng(303);
+    var row1 = firRow(rng(5), 7, 0, 1600, 640, 160, 300, '#0e1a33', 16) +
+      firRow(rng(5), 7, 1600, 3200, 640, 160, 300, '#0e1a33', 16);
+    var row2 = firRow(rng(9), 5, 0, 1600, 760, 240, 420, '#0a142a', 14) +
+      firRow(rng(9), 5, 1600, 3200, 760, 240, 420, '#0a142a', 14);
+    return '<rect width="' + W + '" height="' + H + '" fill="url(#skyDeep)"/>' +
+      starField(r, 80, 0, 420) +
+      moon(1420, 130, 48) +
+      '<path d="M0 580 C 300 540 600 596 900 566 C 1200 536 1400 590 1600 566 L1600 900 L0 900 Z" fill="#0c1730"/>' +
+      '<g class="scroll" style="--sp:34s">' + row1 + '</g>' +
+      '<g class="scroll" style="--sp:19s" opacity=".95">' + row2 + '</g>' +
+      '<path d="M0 796 C 300 782 600 808 900 792 C 1200 778 1400 804 1600 790 L1600 900 L0 900 Z" fill="#08101f"/>' +
+      '<path d="M0 806 C 300 792 600 818 900 802 C 1200 788 1400 814 1600 800 L1600 848 C 1400 862 1200 836 900 852 C 600 868 300 842 0 856 Z" fill="url(#waterGrad)"/>' +
+      '<path d="M130 824 q 42 -6 84 -2 M430 838 q 46 -7 92 -2 M770 826 q 42 -6 86 -2 M1130 832 q 48 -7 94 -2" stroke="#88aee2" stroke-width="2.6" fill="none" opacity=".5" stroke-linecap="round"/>' +
+      '<g class="rockin"><ellipse cx="300" cy="868" rx="42" ry="14" fill="#0d1a30"/><ellipse cx="1290" cy="872" rx="56" ry="16" fill="#0d1a30"/></g>' +
+      foxWalk(620, 886, 2.0, false) +
+      '<g class="bob">' + starObj(880, 694, 26) + '</g>' +
+      fireflies(r, 14, 520, 800) +
+      foreground(r);
+  }
+
+  function scene3() {
+    var r = rng(909);
+    return '<rect width="' + W + '" height="' + H + '" fill="url(#skyNight)"/>' +
+      starField(r, 130, 0, 700, '#fff6e0') +
+      '<circle cx="820" cy="330" r="330" fill="url(#softGlow)"/>' +
+      '<path d="M-40 846 C 180 768 430 694 650 668 C 710 661 770 658 830 660 C 900 663 980 672 1080 694 C 1300 744 1500 802 1660 842 L1660 900 L-40 900 Z" fill="#0b1531"/>' +
+      '<path d="M-40 872 C 260 818 620 764 900 750 C 1180 738 1420 790 1660 830 L1660 900 L-40 900 Z" fill="#070e1e"/>' +
+      '<ellipse cx="800" cy="672" rx="200" ry="26" fill="#f3c978" opacity=".10"/>' +
+      grass(r, 666, 34, '#17375c', 20, 560, 1060) +
+      foxStand(800, 668, 1.9, false, true) +
+      '<g class="risestar">' + starObj(800, 372, 34) + '</g>' +
+      fireflies(r, 10, 560, 800) +
+      foreground(r);
+  }
+
+  function scene4() {
+    var r = rng(4242);
+    var pts = [[300, 200], [520, 150], [760, 250], [980, 170], [1210, 230], [1390, 140], [470, 380], [900, 360], [1150, 420]];
+    var lines = '', stars = '';
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var len = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]));
+      lines += '<line class="cline" x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] +
+        '" stroke="#9dc4ff" stroke-width="1.6" opacity=".38" style="--len:' + len + ';--d:' + (0.9 + i * 0.32).toFixed(2) + 's"/>';
+    }
+    for (var k = 0; k < pts.length; k++) {
+      var sc = k === 4 ? 2.1 : (0.8 + (k % 3) * 0.35);
+      stars += starObj(pts[k][0], pts[k][1], 7 * sc, 'pop"' + ' style="--d:' + (0.6 + k * 0.3).toFixed(2) + 's');
+    }
+    return '<rect width="' + W + '" height="' + H + '" fill="url(#skyNight)"/>' +
+      starField(r, 150, 0, 780, '#fff8e6') +
+      '<circle cx="960" cy="300" r="420" fill="url(#softGlow)"/>' +
+      lines + stars +
+      '<path d="M-40 812 C 340 742 760 762 1080 736 C 1320 716 1520 750 1660 738 L1660 900 L-40 900 Z" fill="#080f22"/>' +
+      foxStand(430, 848, 1.5, false, false) +
+      fireflies(r, 12, 560, 810) +
+      foreground(r);
+  }
+
+  function scene5() {
+    var r = rng(2026);
+    return '<rect width="' + W + '" height="' + H + '" fill="url(#skyWarm)"/>' +
+      starField(r, 70, 0, 520) +
+      moon(1180, 190, 54) +
+      starObj(520, 230, 13, 'pop" style="--d:.4s') +
+      hillsFar() +
+      fir(300, 806, 430, '#070d1d') +
+      fir(1520, 818, 470, '#070d1d') +
+      ground(818, '#060c1a') +
+      grass(r, 838, 40, '#0f2036', 30) +
+      '<circle cx="470" cy="836" r="190" fill="url(#softGlow)" opacity=".7"/>' +
+      foxSleep(470, 842, 2.4, false) +
+      fireflies(r, 10, 520, 800) +
+      foreground(r);
+  }
+
+  /* ============================================================ таймлайн */
+  var SCENES = [
+    {
+      audio: 'narration/01.mp3', est: 11, title: 'Ночь в лесу', build: scene0,
+      lines: ['Тихо в ночном лесу.', 'Только звёзды шуршат по небу, да лисёнок Тимка не может уснуть.']
+    },
+    {
+      audio: 'narration/02.mp3', est: 11.9, title: 'Звезда упала', build: scene1,
+      lines: ['Вдруг с неба сорвалась звезда!', '«Кто-то потерялся… Надо помочь!» — решил Тимка.']
+    },
+    {
+      audio: 'narration/03.mp3', est: 12.6, title: 'Долгая дорога', build: scene2,
+      lines: ['Долгая дорога: трава, сосны, холодный ручей.', 'А звёздочка в лапах становилась всё теплее.']
+    },
+    {
+      audio: 'narration/04.mp3', est: 8.5, title: 'Высокий холм', build: scene3,
+      lines: ['На самом высоком холме Тимка поднял звёздочку.', '«Лети домой!» — прошептал он.']
+    },
+    {
+      audio: 'narration/05.mp3', est: 9, title: 'Снова в небе', build: scene4,
+      lines: ['И небо стало ещё светлее.', 'Все звёзды зажглись разом — и одна подмигнула лисёнку.']
+    },
+    {
+      audio: 'narration/06.mp3', est: 10.7, title: 'Доброй ночи', build: scene5,
+      lines: ['Тимка свернулся клубочком и уснул.', 'И снилось ему, что он сам — маленькая тёплая звезда.']
+    }
+  ];
+
+  /* ============================================================ сборка DOM */
+  var DEFS =
+    '<svg id="defs" width="0" height="0" aria-hidden="true" focusable="false"><defs>' +
+    '<linearGradient id="skyDeep" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#070c24"/><stop offset=".55" stop-color="#142146"/><stop offset="1" stop-color="#2c3a61"/></linearGradient>' +
+    '<linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#050a1e"/><stop offset=".6" stop-color="#101c40"/><stop offset="1" stop-color="#22305a"/></linearGradient>' +
+    '<linearGradient id="skyWarm" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#0a1030"/><stop offset=".55" stop-color="#232a52"/><stop offset="1" stop-color="#5b4560"/></linearGradient>' +
+    '<radialGradient id="moonGlow"><stop offset="0" stop-color="#fff8dc" stop-opacity=".30"/>' +
+    '<stop offset=".45" stop-color="#fff4d0" stop-opacity=".12"/>' +
+    '<stop offset="1" stop-color="#fff4d0" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="starGlow"><stop offset="0" stop-color="#fff6d0" stop-opacity="1"/>' +
+    '<stop offset=".42" stop-color="#ffd77a" stop-opacity=".5"/><stop offset="1" stop-color="#ffd77a" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="fireGlow"><stop offset="0" stop-color="#c8ffa8" stop-opacity=".85"/>' +
+    '<stop offset="1" stop-color="#7be35f" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="softGlow"><stop offset="0" stop-color="#ffe9b0" stop-opacity=".16"/>' +
+    '<stop offset=".5" stop-color="#ffe9b0" stop-opacity=".07"/>' +
+    '<stop offset="1" stop-color="#ffe9b0" stop-opacity="0"/></radialGradient>' +
+    '<linearGradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0" stop-color="#47699f"/><stop offset="1" stop-color="#1a2a49"/></linearGradient>' +
+    '<linearGradient id="trailGrad" x1="0" y1="1" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#fff3c8" stop-opacity="0"/><stop offset="1" stop-color="#fff3c8" stop-opacity=".9"/></linearGradient>' +
+    '</defs></svg>';
+
+  var stage = document.getElementById('stage');
+  var subs = document.getElementById('subs');
+  var chapterCard = document.getElementById('chapterCard');
+  var chapterName = document.getElementById('chapterName');
+  var chapterNum = document.getElementById('chapterNum');
+  var hud = document.getElementById('hud');
+  var playBtn = document.getElementById('playBtn');
+  var playIcon = document.getElementById('playIcon');
+  var track = document.getElementById('track');
+  var timeEl = document.getElementById('time');
+  var muteBtn = document.getElementById('muteBtn');
+  var muteIcon = document.getElementById('muteIcon');
+  var subBtn = document.getElementById('subBtn');
+  var fsBtn = document.getElementById('fsBtn');
+  var gate = document.getElementById('gate');
+  var startBtn = document.getElementById('startBtn');
+  var endCard = document.getElementById('endCard');
+  var replayBtn = document.getElementById('replayBtn');
+  var narration = document.getElementById('narration');
+
+  stage.insertAdjacentHTML('afterbegin', DEFS);
+
+  var sceneEls = SCENES.map(function (sc, i) {
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+      '<g class="cam">' + sc.build() + '</g></svg>';
+    var el = document.createElement('div');
+    el.className = 'scene' + (i % 2 ? ' alt' : '');
+    el.setAttribute('data-i', i);
+    el.innerHTML = svg;
+    stage.insertBefore(el, stage.querySelector('.grade'));
+    return el;
+  });
+
+  /* сегменты прогресса */
+  var segEls = SCENES.map(function (sc, i) {
+    var seg = document.createElement('div');
+    seg.className = 'seg';
+    seg.title = (i + 1) + '. ' + sc.title;
+    seg.innerHTML = '<div class="fill"></div>';
+    track.appendChild(seg);
+    return seg;
+  });
+
+  /* ============================================================ состояние */
+  var durations = SCENES.map(function (s) { return s.est; });
+  var idx = -1, playing = false, started = false, subsOn = true, muted = false;
+  var sceneStart = 0, pausedAt = 0, fallbackTimer = null, cardTimer = null, hideTimer = null;
+  var timings = [];
+
+  function totalDur() {
+    return durations.reduce(function (a, b) { return a + b; }, 0);
+  }
+  function globalAt(i, local) {
+    var acc = 0;
+    for (var k = 0; k < i; k++) acc += durations[k];
+    return acc + local;
+  }
+  function mmss(t) {
+    t = Math.max(0, Math.floor(t || 0));
+    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  }
+
+  /* реальные длительности дорожек, как только придут метаданные */
+  SCENES.forEach(function (sc, i) {
+    var probe = new Audio();
+    probe.preload = 'metadata';
+    probe.addEventListener('loadedmetadata', function () {
+      if (isFinite(probe.duration) && probe.duration > 0.5) {
+        durations[i] = probe.duration;
+      }
+      updateTimeUi();
+    });
+    probe.addEventListener('error', function () { /* остаётся оценка */ });
+    probe.src = sc.audio;
+  });
+
+  /* ============================================================ субтитры */
+  function buildTimings(i) {
+    timings = [];
+    var d = durations[i];
+    var lines = SCENES[i].lines;
+    var w = lines.map(function (l) { return Math.max(10, l.replace(/[^\p{L}\p{N}]/gu, '').length); });
+    var sum = w.reduce(function (a, b) { return a + b; }, 0);
+    var t = Math.min(0.6, d * 0.06);
+    lines.forEach(function (l, k) {
+      var span = (d - t) * (w[k] / sum);
+      timings.push({ line: l, start: t, end: t + span });
+      t += span;
+    });
+  }
+
+  var lastLine = -1;
+  function renderSubs(local) {
+    if (!subsOn) { subs.classList.add('hidden'); return; }
+    subs.classList.remove('hidden');
+    var k = -1;
+    for (var i = 0; i < timings.length; i++) {
+      if (local >= timings[i].start && local < timings[i].end) { k = i; break; }
+    }
+    if (k === -1) { subs.innerHTML = ''; lastLine = -1; return; }
+    if (k === lastLine) return;
+    lastLine = k;
+    subs.innerHTML = '';
+    var span = document.createElement('span');
+    span.textContent = timings[k].line;
+    span.style.opacity = '0';
+    subs.appendChild(span);
+    requestAnimationFrame(function () { span.style.opacity = '1'; });
+  }
+
+  /* ============================================================ переходы */
+  function showCard(i) {
+    chapterName.textContent = SCENES[i].title;
+    chapterNum.textContent = 'глава ' + (i + 1) + ' из ' + SCENES.length;
+    chapterCard.classList.add('show');
+    clearTimeout(cardTimer);
+    cardTimer = setTimeout(function () { chapterCard.classList.remove('show'); }, 2600);
+  }
+
+  function paint(i) {
+    sceneEls.forEach(function (el, k) {
+      el.classList.toggle('on', k === i);
+      if (k === i) el.style.setProperty('--dur', Math.max(6, durations[i]) + 's');
+    });
+    showCard(i);
+    buildTimings(i);
+    lastLine = -1;
+    subs.innerHTML = '';
+  }
+
+  function playScene(i) {
+    idx = i;
+    paint(i);
+    sceneStart = performance.now();
+    pausedAt = 0;
+
+    narration.pause();
+    narration.src = SCENES[i].audio;
+    try { narration.currentTime = 0; } catch (e) { /* ещё не загружен */ }
+
+    clearTimeout(fallbackTimer);
+    fallbackTimer = setTimeout(function () {
+      if (idx === i && playing) nextScene();
+    }, Math.max(3, durations[i]) * 1000 + 900);
+
+    if (playing) {
+      var p = narration.play();
+      if (p && p.catch) p.catch(function () { /* автоплей заблокирован — идём по таймеру */ });
+    }
+  }
+
+  function nextScene() {
+    if (idx + 1 < SCENES.length) playScene(idx + 1);
+    else finish();
+  }
+
+  function finish() {
+    playing = false;
+    narration.pause();
+    clearTimeout(fallbackTimer);
+    sceneEls.forEach(function (el) { el.classList.remove('on'); });
+    endCard.classList.add('show');
+    hud.classList.add('hide');
+    SubsOff();
+    Music.fadeOut();
+    syncPlayIcon();
+    updateTimeUi(true);
+  }
+  function SubsOff() { subs.classList.add('hidden'); subs.innerHTML = ''; }
+
+  /* ============================================================ транспорт */
+  function localTime() {
+    if (narration.duration && isFinite(narration.duration) && !narration.paused && narration.currentTime > 0) {
+      return narration.currentTime;
+    }
+    if (playing) return (performance.now() - sceneStart) / 1000;
+    return pausedAt;
+  }
+
+  function play() {
+    if (!started) return;
+    if (idx >= SCENES.length || idx === -1) { idx = -1; playing = true; playScene(0); return; }
+    playing = true;
+    stage.classList.remove('paused');
+    sceneStart = performance.now() - pausedAt * 1000;
+    narration.play().catch(function () {});
+    Music.resume();
+    clearTimeout(fallbackTimer);
+    fallbackTimer = setTimeout(function () {
+      if (playing) nextScene();
+    }, Math.max(3, durations[idx] - pausedAt) * 1000 + 600);
+    syncPlayIcon();
+    scheduleHide();
+  }
+
+  function pause() {
+    if (!playing) return;
+    pausedAt = localTime();
+    playing = false;
+    stage.classList.add('paused');
+    narration.pause();
+    Music.suspend();
+    clearTimeout(fallbackTimer);
+    syncPlayIcon();
+    hud.classList.remove('hide');
+  }
+
+  function togglePlay() { playing ? pause() : play(); }
+
+  function syncPlayIcon() {
+    playIcon.setAttribute('d', playing
+      ? 'M7 5h4v14H7zM13 5h4v14h-4z'
+      : 'M8 5l12 7-12 7z');
+    playBtn.setAttribute('aria-label', playing ? 'Пауза' : 'Продолжить');
+  }
+
+  function goTo(i) {
+    if (i < 0) i = 0;
+    if (i >= SCENES.length) { finish(); return; }
+    endCard.classList.remove('show');
+    hud.classList.remove('hide');
+    if (!started) { started = true; gate.classList.add('gone'); }
+    playing = true;
+    stage.classList.remove('paused');
+    Music.resume();
+    playScene(i);
+    syncPlayIcon();
+  }
+
+  /* ============================================================ UI */
+  function updateTimeUi(atEnd) {
+    var g = atEnd ? totalDur() : (idx >= 0 ? globalAt(idx, Math.min(localTime(), durations[idx])) : 0);
+    timeEl.textContent = mmss(g) + ' / ' + mmss(totalDur());
+    track.setAttribute('aria-valuenow', String(Math.round(totalDur() ? g / totalDur() * 100 : 0)));
+    var acc = 0;
+    for (var i = 0; i < durations.length; i++) {
+      var d = durations[i], fill = segEls[i].firstChild;
+      var p = 0;
+      if (g >= acc + d) p = 100;
+      else if (g > acc) p = (g - acc) / d * 100;
+      fill.style.width = p.toFixed(1) + '%';
+      acc += d;
+    }
+  }
+
+  function tick() {
+    if (idx >= 0 && idx < SCENES.length) {
+      renderSubs(localTime());
+      updateTimeUi();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function seekFromEvent(e) {
+    var rect = track.getBoundingClientRect();
+    var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    var target = ratio * totalDur();
+    var acc = 0, i = 0;
+    for (; i < durations.length; i++) {
+      if (target < acc + durations[i]) break;
+      acc += durations[i];
+    }
+    goTo(Math.min(i, SCENES.length - 1));
+  }
+
+  track.addEventListener('pointerdown', function (e) {
+    track.setPointerCapture(e.pointerId);
+    seekFromEvent(e);
+    var move = function (ev) { seekFromEvent(ev); };
+    var up = function () {
+      track.removeEventListener('pointermove', move);
+      track.removeEventListener('pointerup', up);
+    };
+    track.addEventListener('pointermove', move);
+    track.addEventListener('pointerup', up);
+  });
+
+  track.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); goTo(Math.min(idx + 1, SCENES.length - 1)); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(Math.max(idx - 1, 0)); }
+  });
+
+  playBtn.addEventListener('click', togglePlay);
+  replayBtn.addEventListener('click', function () {
+    endCard.classList.remove('show');
+    goTo(0);
+  });
+  startBtn.addEventListener('click', function () {
+    started = true;
+    gate.classList.add('gone');
+    Music.start();
+    goTo(0);
+  });
+
+  muteBtn.addEventListener('click', function () {
+    muted = !muted;
+    narration.muted = muted;
+    Music.setMuted(muted);
+    muteBtn.setAttribute('aria-pressed', String(muted));
+    muteBtn.setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук');
+    muteBtn.classList.toggle('off', muted);
+    muteIcon.setAttribute('d', muted
+      ? 'M4 9v6h4l5 4V5L8 9H4zM16 9l5 6M21 9l-5 6'
+      : 'M4 9v6h4l5 4V5L8 9H4z');
+  });
+
+  subBtn.addEventListener('click', function () {
+    subsOn = !subsOn;
+    subBtn.classList.toggle('off', !subsOn);
+    subBtn.setAttribute('aria-pressed', String(subsOn));
+    lastLine = -1;
+    if (!subsOn) SubsOff();
+  });
+
+  fsBtn.addEventListener('click', function () {
+    var el = document.documentElement;
+    if (!document.fullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen || function () {}).call(el);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen || function () {}).call(document);
+    }
+  });
+
+  document.addEventListener('fullscreenchange', function () {
+    fsBtn.classList.toggle('off', !document.fullscreenElement);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (!started) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startBtn.click(); }
+      return;
+    }
+    if (e.key === ' ' || e.key === 'k') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(Math.min(idx + 1, SCENES.length - 1)); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(Math.max(idx - 1, 0)); }
+    else if (e.key === 'm' || e.key === 'M' || e.key === 'ь') { muteBtn.click(); }
+    else if (e.key === 's' || e.key === 'S' || e.key === 'ы') { subBtn.click(); }
+    else if (e.key === 'f' || e.key === 'F' || e.key === 'а') { fsBtn.click(); }
+  });
+
+  var hideTimer = null;
+  function scheduleHide() {
+    clearTimeout(hideTimer);
+    hud.classList.remove('hide');
+    if (!playing) return;
+    hideTimer = setTimeout(function () {
+      if (playing) hud.classList.add('hide');
+    }, 3200);
+  }
+  stage.addEventListener('pointermove', scheduleHide);
+  stage.addEventListener('pointerleave', function () { if (playing) hud.classList.add('hide'); });
+  stage.addEventListener('pointerdown', scheduleHide);
+
+  narration.addEventListener('ended', function () {
+    if (!playing) return;
+    nextScene();
+  });
+  narration.addEventListener('play', function () {
+    if (!playing) { playing = true; syncPlayIcon(); }
+  });
+
+  /* ============================================================ музыка
+     Полностью синтезирована в браузере: пэд, арпеджио, ветер, сверчки.
+     Ни одного внешнего файла — только WebAudio.                          */
+  var Music = (function () {
+    var ctx = null, master = null, padGain = null, arpGain = null, windGain = null, windFilter = null;
+    var timer = null, nextNote = 0, step = 0, muted = false, STARTED = false;
+
+    var CHORDS = [
+      [45, 52, 57, 61],   // Amaj7-ish (A2 E3 A3 C#4)
+      [42, 49, 54, 58],   // F#m7
+      [38, 45, 50, 54],   // Dmaj7
+      [40, 47, 52, 56]    // E
+    ];
+    var BAR = 3.2;        // секунд на аккорд
+    var STEP = BAR / 8;   // восьмая
+
+    function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    function makeCtx() {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = muted ? 0 : 0.20;
+      var comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.ratio.value = 3;
+      master.connect(comp);
+      comp.connect(ctx.destination);
+
+      padGain = ctx.createGain(); padGain.gain.value = 0.30; padGain.connect(master);
+      arpGain = ctx.createGain(); arpGain.gain.value = 0.26; arpGain.connect(master);
+
+      // ветер: розовый шум через медленно качающийся фильтр
+      var len = ctx.sampleRate * 2;
+      var buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var data = buf.getChannelData(0);
+      var last = 0;
+      for (var i = 0; i < len; i++) {
+        var w = Math.random() * 2 - 1;
+        last = (last + 0.02 * w) / 1.02;
+        data[i] = last * 3.2;
+      }
+      var src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true;
+      windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'lowpass';
+      windFilter.frequency.value = 520;
+      windGain = ctx.createGain();
+      windGain.gain.value = 0.10;
+      src.connect(windFilter); windFilter.connect(windGain); windGain.connect(master);
+      src.start();
+
+      var lfo = ctx.createOscillator();
+      var lfoGain = ctx.createGain();
+      lfo.frequency.value = 0.06;
+      lfoGain.gain.value = 260;
+      lfo.connect(lfoGain); lfoGain.connect(windFilter.frequency);
+      lfo.start();
+      return ctx;
+    }
+
+    function padNote(midi, t, dur) {
+      var f = mtof(midi);
+      [-4, 0, 5].forEach(function (cents) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.value = f * Math.pow(2, cents / 1200);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.12, t + 0.9);
+        g.gain.linearRampToValueAtTime(0, t + dur);
+        o.connect(g); g.connect(padGain);
+        o.start(t); o.stop(t + dur + 0.05);
+      });
+    }
+
+    function arpNote(midi, t) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = mtof(midi);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.085, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0006, t + 1.5);
+      o.connect(g); g.connect(arpGain);
+      o.start(t); o.stop(t + 1.6);
+    }
+
+    function cricket(t) {
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = 2100 + Math.random() * 900;
+      g.gain.setValueAtTime(0, t);
+      for (var k = 0; k < 3; k++) {
+        var tt = t + k * 0.075;
+        g.gain.linearRampToValueAtTime(0.05, tt + 0.012);
+        g.gain.linearRampToValueAtTime(0, tt + 0.055);
+      }
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + 0.4);
+    }
+
+    function schedule() {
+      if (!ctx) return;
+      while (nextNote < ctx.currentTime + 1.2) {
+        var bar = Math.floor(step / 8);
+        var chord = CHORDS[bar % CHORDS.length];
+        var s = step % 8;
+
+        if (s === 0) padNote(chord[0] - 12, nextNote, BAR + 0.5);
+
+        var order = [0, 1, 2, 3, 2, 1, 3, 2];
+        var note = chord[order[s]] + 12;
+        if (s !== 7) arpNote(note, nextNote);
+
+        if (Math.random() < 0.05) cricket(nextNote + Math.random());
+
+        step++;
+        nextNote += STEP;
+      }
+    }
+
+    function loop() {
+      if (!ctx) return;
+      schedule();
+      timer = setTimeout(loop, 320);
+    }
+
+    return {
+      start: function () {
+        if (STARTED) return;
+        if (!makeCtx()) return;
+        STARTED = true;
+        nextNote = ctx.currentTime + 0.15;
+        loop();
+      },
+      resume: function () {
+        if (!ctx) { this.start(); return; }
+        if (ctx.state === 'suspended') ctx.resume();
+        // после финального фейд-аута нужно вернуть громкость и перезапустить планировщик
+        if (!muted) {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.linearRampToValueAtTime(0.20, ctx.currentTime + 0.8);
+        }
+        if (!timer) {
+          nextNote = Math.max(nextNote, ctx.currentTime + 0.12);
+          loop();
+        }
+      },
+      suspend: function () {
+        if (ctx && ctx.state === 'running') ctx.suspend();
+      },
+      setMuted: function (v) {
+        muted = v;
+        if (!ctx) return;
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.linearRampToValueAtTime(v ? 0 : 0.20, ctx.currentTime + 0.25);
+      },
+      fadeOut: function () {
+        if (!ctx) return;
+        clearTimeout(timer);
+        timer = null;
+        master.gain.cancelScheduledValues(ctx.currentTime);
+        master.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.4);
+      }
+    };
+  })();
+
+  /* ============================================================ старт */
+  updateTimeUi();
+  syncPlayIcon();
+  narration.volume = 1;
+  Music.setMuted(false);
+
+  // подсказка для тестов/отладки в консоли
+  window.__cartoon = {
+    scenes: SCENES, goTo: goTo, play: play, pause: pause,
+    get state() { return { idx: idx, playing: playing, durations: durations.slice() }; }
+  };
+})();
+</script>
+</body>
+</html>
