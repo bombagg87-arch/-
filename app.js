@@ -1,7 +1,7 @@
 const products = [
   {id:1,name:'iPhone 16 Pro, 256 ГБ',category:'Смартфоны',price:129990,oldPrice:139990,label:'ХИТ',meta:'Титановый · Natural',art:'phone',tone:'',stock:'В наличии'},
   {id:2,name:'MacBook Air 13″ M3',category:'Компьютеры',price:124990,oldPrice:139990,label:'−11%',meta:'8/256 ГБ · Midnight',art:'laptop',tone:'',stock:'В наличии'},
-  {id:3,name:'PlayStation 5 Slim',category:'Игры',price:64990,oldPrice:69990,label:'ХИТ',meta:'1 ТБ · дисковод',art:'game',tone:'',stock:'В наличии'},
+  {id:3,name:'PlayStation 5 Slim',category:'PlayStation',price:64990,oldPrice:69990,label:'ХИТ',meta:'PS5 · 1 ТБ · дисковод',art:'console',tone:'ps5',stock:'В наличии'},
   {id:4,name:'iPhone 16, 128 ГБ',category:'Смартфоны',price:89990,oldPrice:null,label:'НОВИНКА',meta:'Ultramarine · 128 ГБ',art:'phone',tone:'blue',stock:'В наличии'},
   {id:5,name:'Игровой ПК PIXEL Core',category:'Компьютеры',price:189990,oldPrice:null,label:'PIXEL PICK',meta:'RTX 4070 · 32 ГБ RAM',art:'monitor',tone:'',stock:'В наличии'},
   {id:6,name:'DualSense Wireless',category:'Игры',price:7490,oldPrice:8990,label:'−17%',meta:'Беспроводной · Cosmic Red',art:'game',tone:'',stock:'В наличии'},
@@ -12,7 +12,10 @@ const products = [
   {id:11,name:'The Last of Us Part II',category:'Игры',price:5990,oldPrice:6990,label:'−14%',meta:'PS5 · русские субтитры',art:'disc',tone:'',stock:'В наличии'},
   {id:12,name:'iPhone 16 Pro Max, 512 ГБ',category:'Смартфоны',price:169990,oldPrice:null,label:'ТОП',meta:'Desert Titanium · 512 ГБ',art:'phone',tone:'pink',stock:'В наличии'},
   {id:13,name:'Игровой монитор PIXEL 27″',category:'Компьютеры',price:42990,oldPrice:null,label:'165 ГЦ',meta:'QHD · IPS · 1 мс',art:'monitor',tone:'blue',stock:'В наличии'},
-  {id:14,name:'EA SPORTS FC 25',category:'Игры',price:4990,oldPrice:5990,label:'−17%',meta:'PS5 · русская версия',art:'disc',tone:'',stock:'В наличии'}
+  {id:14,name:'EA SPORTS FC 25',category:'Игры',price:4990,oldPrice:5990,label:'−17%',meta:'PS5 · русская версия',art:'disc',tone:'',stock:'В наличии'},
+  {id:15,name:'PlayStation 5 Pro',category:'PlayStation',price:99990,oldPrice:null,label:'PRO',meta:'PS5 · 2 ТБ · мощная графика',art:'console',tone:'ps5pro',stock:'В наличии'},
+  {id:16,name:'PlayStation 4 Slim',category:'PlayStation',price:29990,oldPrice:null,label:'КЛАССИКА',meta:'PS4 · 1 ТБ · компактная',art:'console',tone:'ps4',stock:'В наличии'},
+  {id:17,name:'PlayStation 4 Pro',category:'PlayStation',price:39990,oldPrice:null,label:'4K GAMING',meta:'PS4 · 1 ТБ · 4K-разрешение',art:'console',tone:'ps4pro',stock:'В наличии'}
 ];
 products.forEach(product => {
   product.oldPrice = product.price;
@@ -30,11 +33,12 @@ function artMarkup(item){
   if(item.art==='phone') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-phone ${item.tone}"><span class="camera-set"><i></i><i></i><i></i></span></div></div>`;
   if(item.art==='laptop') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-laptop"><div class="art-laptop-screen ${item.tone==='blue'?'blue-screen':''}"></div><div class="art-laptop-base"></div></div></div>`;
   if(item.art==='monitor') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-monitor"><i class="stand"></i></div></div>`;
+  if(item.art==='console') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-console ${item.tone}"><i></i><b></b></div></div>`;
   if(item.art==='disc') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-disc"></div></div>`;
   return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-game"><i class="stick"></i><i class="game-color"></i></div></div>`;
 }
 function renderProducts(){
-  let filtered=products.filter(p=>(activeFilter==='Все'||p.category===activeFilter)&&(!searchQuery||`${p.name} ${p.category} ${p.meta}`.toLowerCase().includes(searchQuery.toLowerCase())));
+  let filtered=products.filter(p=>(activeFilter==='Все'||p.category===activeFilter)&&(!searchQuery||`${p.name} ${p.category} ${p.meta}`.toLowerCase().includes(searchQuery.toLowerCase()))).sort((a,b)=>Number(b.category==='PlayStation')-Number(a.category==='PlayStation'));
   const visible=expanded||searchQuery||activeFilter!=='Все'?filtered:filtered.slice(0,10);
   grid.innerHTML=visible.length?visible.map(item=>`<article class="product-card">
     <div class="product-visual">${artMarkup(item)}<span class="product-label ${item.label==='−58%'?'sale':''}">${item.label}</span><button class="like-btn" data-like="${item.id}" aria-label="Добавить в избранное">♡</button></div>
@@ -48,7 +52,7 @@ function renderCart(){
   document.getElementById('cartCount').textContent=count;document.getElementById('drawerCount').textContent=`(${count})`;
   document.getElementById('cartTotal').textContent=money(total);
   document.getElementById('cartEmpty').classList.toggle('visible',items.length===0);
-  document.getElementById('cartItems').innerHTML=items.map(({item,qty})=>`<div class="cart-row"><div class="cart-thumb">${item.category==='Игры'?'✣':item.category==='Смартфоны'?'▯':'▰'}</div><div><h4>${item.name}</h4><small>${money(item.price)}</small><div class="quantity"><button data-qty="${item.id}" data-delta="-1" aria-label="Уменьшить количество">−</button><span>${qty}</span><button data-qty="${item.id}" data-delta="1" aria-label="Увеличить количество">+</button></div></div><div><strong>${money(item.price*qty)}</strong><button class="remove-item" data-remove="${item.id}" aria-label="Удалить товар">×</button></div></div>`).join('');
+  document.getElementById('cartItems').innerHTML=items.map(({item,qty})=>`<div class="cart-row"><div class="cart-thumb">${item.category==='Игры'?'✣':item.category==='Смартфоны'?'▯':item.category==='PlayStation'?'▮':'▰'}</div><div><h4>${item.name}</h4><small>${money(item.price)}</small><div class="quantity"><button data-qty="${item.id}" data-delta="-1" aria-label="Уменьшить количество">−</button><span>${qty}</span><button data-qty="${item.id}" data-delta="1" aria-label="Увеличить количество">+</button></div></div><div><strong>${money(item.price*qty)}</strong><button class="remove-item" data-remove="${item.id}" aria-label="Удалить товар">×</button></div></div>`).join('');
 }
 function showToast(message){const toast=document.getElementById('toast');toast.textContent=message;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),2200)}
 function openCart(){document.getElementById('cartDrawer').classList.add('open');document.getElementById('drawerOverlay').classList.add('show');document.body.style.overflow='hidden'}
