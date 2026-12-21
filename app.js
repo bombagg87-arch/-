@@ -2,6 +2,7 @@ const products = [
   {id:1,name:'iPhone 16 Pro, 256 ГБ',category:'Смартфоны',price:129990,oldPrice:139990,label:'ХИТ',meta:'Титановый · Natural',art:'phone',tone:'',stock:'В наличии'},
   {id:2,name:'MacBook Air 13″ M3',category:'Компьютеры',price:124990,oldPrice:139990,label:'−11%',meta:'8/256 ГБ · Midnight',art:'laptop',tone:'',stock:'В наличии'},
   {id:3,name:'PlayStation 5 Slim',category:'Игры',price:64990,oldPrice:69990,label:'ХИТ',meta:'1 ТБ · дисковод',art:'game',tone:'',stock:'В наличии'},
+  {id:15,name:'PlayStation 6',category:'Игры',price:119990,oldPrice:null,label:'ПРЕДЗАКАЗ',meta:'2 ТБ · 4K · 120 FPS · дисковод',art:'console',tone:'',stock:'Предзаказ'},
   {id:4,name:'iPhone 16, 128 ГБ',category:'Смартфоны',price:89990,oldPrice:null,label:'НОВИНКА',meta:'Ultramarine · 128 ГБ',art:'phone',tone:'blue',stock:'В наличии'},
   {id:5,name:'Игровой ПК PIXEL Core',category:'Компьютеры',price:189990,oldPrice:null,label:'PIXEL PICK',meta:'RTX 4070 · 32 ГБ RAM',art:'monitor',tone:'',stock:'В наличии'},
   {id:6,name:'DualSense Wireless',category:'Игры',price:7490,oldPrice:8990,label:'−17%',meta:'Беспроводной · Cosmic Red',art:'game',tone:'',stock:'В наличии'},
@@ -30,6 +31,7 @@ function artMarkup(item){
   if(item.art==='phone') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-phone ${item.tone}"><span class="camera-set"><i></i><i></i><i></i></span></div></div>`;
   if(item.art==='laptop') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-laptop"><div class="art-laptop-screen ${item.tone==='blue'?'blue-screen':''}"></div><div class="art-laptop-base"></div></div></div>`;
   if(item.art==='monitor') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-monitor"><i class="stand"></i></div></div>`;
+  if(item.art==='console') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-console"><span class="console-plate plate-left"></span><span class="console-core"><i class="beam beam-top"></i><i class="beam beam-bottom"></i><b class="console-logo"></b></span><span class="console-plate plate-right"></span></div></div>`;
   if(item.art==='disc') return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-disc"></div></div>`;
   return `<div class="art-wrap"><div class="art-shadow"></div><div class="art-game"><i class="stick"></i><i class="game-color"></i></div></div>`;
 }
